@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Bouquet</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(175deg, #17192b 0%, #2b223b 52%, #472f46 100%);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .scene {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .ambient-glow {
+      position: absolute;
+      width: min(94vw, 780px);
+      height: min(94vw, 780px);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(247, 183, 200, 0.34) 0%, rgba(201, 174, 242, 0.14) 48%, rgba(0, 0, 0, 0) 74%);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.65);
+      will-change: opacity, transform;
+    }
+
+    svg#bgLayer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Secret 6-Digit Lock Screen */
+    .lock-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      background: linear-gradient(175deg, #17192b 0%, #2b223b 52%, #472f46 100%);
+      transition: opacity 0.7s ease, visibility 0.7s ease;
+      touch-action: manipulation;
+    }
+    .lock-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .lock-icon {
+      width: 34px;
+      height: 34px;
+      opacity: 0.85;
+      filter: drop-shadow(0 0 12px rgba(255, 190, 214, 0.45));
+    }
+
+    .pin-dots {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+      height: 18px;
+    }
+    .pin-dots.shake {
+      animation: pinShake 0.42s ease;
+    }
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+
+    .pin-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 1.8px solid rgba(255, 204, 222, 0.65);
+      background: transparent;
+      transition: background 0.18s ease, transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .pin-dot.filled {
+      background: #ffc2d6;
+      border-color: #ffc2d6;
+      transform: scale(1.18);
+      box-shadow: 0 0 12px rgba(255, 194, 214, 0.65);
+    }
+    .pin-dot.error {
+      background: #e05275;
+      border-color: #e05275;
+      box-shadow: 0 0 12px rgba(224, 82, 117, 0.7);
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 68px);
+      gap: 16px;
+      margin-top: 6px;
+    }
+    .key-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 216, 230, 0.22);
+      background: rgba(255, 235, 242, 0.08);
+      color: #fff2f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 23px;
+      font-weight: 400;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .key-btn:active {
+      background: rgba(255, 194, 214, 0.28);
+      transform: scale(0.92);
+    }
+    .key-btn.empty {
+      border: none;
+      background: transparent;
+      pointer-events: none;
+    }
+    .key-btn.del {
+      font-size: 19px;
+      border-color: transparent;
+      background: transparent;
+      color: rgba(255, 216, 230, 0.85);
+    }
+    .key-btn.del:active {
+      background: rgba(255, 194, 214, 0.16);
+    }
+
+    /* Overlay & Heart Button */
+    .heart-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(32, 22, 46, 0.22) 0%, rgba(15, 12, 26, 0.65) 100%);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+    .heart-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .heart-btn {
+      position: relative;
+      width: min(44vw, 170px);
+      aspect-ratio: 1 / 1;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.45s ease, transform 0.5s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    .heart-btn:active {
+      transform: scale(0.92);
+    }
+    .heart-btn.opening {
+      opacity: 0;
+      transform: scale(1.42);
+      pointer-events: none;
+    }
+
+    .heart-ring {
+      position: absolute;
+      inset: 8%;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 168, 198, 0.6);
+      pointer-events: none;
+      animation: ringPulse 2.1s ease-out infinite;
+    }
+    .heart-ring.r2 {
+      animation-delay: 1.05s;
+    }
+    @keyframes ringPulse {
+      0% { transform: scale(0.75); opacity: 0.85; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    .heart-svg {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      animation: heartBeat 1.8s ease-in-out infinite;
+      filter: drop-shadow(0 12px 28px rgba(214, 72, 118, 0.55));
+    }
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.09); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.06); }
+      58% { transform: scale(1); }
+    }
+
+    /* Bouquet */
+    svg#bouquet {
+      position: relative;
+      z-index: 5;
+      width: min(98vw, 720px);
+      height: min(96vh, 760px);
+      overflow: visible;
+      filter: drop-shadow(0 24px 48px rgba(8, 5, 16, 0.42));
+    }
+
+    .bouquet-sway {
+      transform-origin: 350px 670px;
+      will-change: transform;
+    }
+  </style>
+</head>
+<body>
+  <audio id="bgMusic" src="lagu.mp3" loop preload="auto"></audio>
+
+  <div class="lock-overlay" id="lockOverlay">
+    <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="#ffd6e5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="11" width="16" height="10" rx="2.5" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+
+    <div class="pin-dots" id="pinDots">
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+    </div>
+
+    <div class="keypad">
+      <button type="button" class="key-btn" onclick="pressDigit('1')">1</button>
+      <button type="button" class="key-btn" onclick="pressDigit('2')">2</button>
+      <button type="button" class="key-btn" onclick="pressDigit('3')">3</button>
+      <button type="button" class="key-btn" onclick="pressDigit('4')">4</button>
+      <button type="button" class="key-btn" onclick="pressDigit('5')">5</button>
+      <button type="button" class="key-btn" onclick="pressDigit('6')">6</button>
+      <button type="button" class="key-btn" onclick="pressDigit('7')">7</button>
+      <button type="button" class="key-btn" onclick="pressDigit('8')">8</button>
+      <button type="button" class="key-btn" onclick="pressDigit('9')">9</button>
+      <button type="button" class="key-btn empty" tabindex="-1"></button>
+      <button type="button" class="key-btn" onclick="pressDigit('0')">0</button>
+      <button type="button" class="key-btn del" aria-label="Padam" onclick="pressDelete()">&#9003;</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var targetHash = 2113175477;
+      var input = "";
+      var checking = false;
+
+      function calcHash(s) {
+        var h = 5381;
+        for (var i = 0; i < s.length; i++) {
+          h = (((h << 5) + h) + s.charCodeAt(i)) >>> 0;
+        }
+        return h;
+      }
+
+      function renderDots(isError) {
+        var dots = document.querySelectorAll("#pinDots .pin-dot");
+        for (var i = 0; i < dots.length; i++) {
+          dots[i].classList.remove("filled", "error");
+          if (isError) {
+            dots[i].classList.add("error");
+          } else if (i < input.length) {
+            dots[i].classList.add("filled");
+          }
+        }
+      }
+
+      function checkPin() {
+        checking = true;
+        if (calcHash(input) === targetHash) {
+          setTimeout(function () {
+            var ov = document.getElementById("lockOverlay");
+            if (ov) ov.classList.add("hidden");
+          }, 180);
+        } else {
+          renderDots(true);
+          var row = document.getElementById("pinDots");
+          if (row) {
+            row.classList.remove("shake");
+            void row.offsetWidth;
+            row.classList.add("shake");
+          }
+          setTimeout(function () {
+            input = "";
+            renderDots(false);
+            checking = false;
+          }, 520);
+        }
+      }
+
+      window.pressDigit = function (d) {
+        if (checking || input.length >= 6) return;
+        input += d;
+        renderDots(false);
+        if (input.length === 6) checkPin();
+      };
+
+      window.pressDelete = function () {
+        if (checking || input.length === 0) return;
+        input = input.slice(0, -1);
+        renderDots(false);
+      };
+
+      document.addEventListener("keydown", function (e) {
+        var ov = document.getElementById("lockOverlay");
+        if (!ov || ov.classList.contains("hidden")) return;
+        if (e.key >= "0" && e.key <= "9") {
+          window.pressDigit(e.key);
+        } else if (e.key === "Backspace") {
+          window.pressDelete();
+        }
+      });
+    })();
+  </script>
+
+  <div class="heart-overlay" id="heartOverlay" onclick="openBouquet()">
+    <button type="button" class="heart-btn" id="heartBtn" aria-label="Open" onclick="openBouquet(); event.stopPropagation();">
+      <span class="heart-ring"></span>
+      <span class="heart-ring r2"></span>
+      <svg class="heart-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="heartGrad" cx="35%" cy="30%" r="72%">
+            <stop offset="0%" stop-color="#ffc2d6" />
+            <stop offset="38%" stop-color="#ee6b94" />
+            <stop offset="78%" stop-color="#c93b6a" />
+            <stop offset="100%" stop-color="#8f2148" />
+          </radialGradient>
+        </defs>
+        <path
+          d="M 60 100 C 60 100, 14 71, 14 39 C 14 23.5, 26 12, 40.5 12 C 49.4 12, 56.5 16.5, 60 23.5 C 63.5 16.5, 70.6 12, 79.5 12 C 94 12, 106 23.5, 106 39 C 106 71, 60 100, 60 100 Z"
+          fill="url(#heartGrad)"
+        />
+        <path
+          d="M 27 36 C 27 27, 33.5 21, 41 21 C 44.5 21, 47.5 22.4, 49.5 24.8 C 43 26.5, 36.5 31.8, 33.5 39.5 C 32 43.2, 27 41.2, 27 36 Z"
+          fill="#fff5f8"
+          opacity="0.62"
+        />
+        <circle cx="31" cy="49" r="3" fill="#fff5f8" opacity="0.48" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Separate fail-safe script so tapping heart ALWAYS works -->
+  <script>
+    window._bouquetOpened = false;
+    window._bouquetStartMs = 0;
+    function openBouquet() {
+      if (window._bouquetOpened) return;
+      window._bouquetOpened = true;
+      window._bouquetStartMs = performance.now();
+
+      var bgMusic = document.getElementById("bgMusic");
+      if (bgMusic) {
+        try {
+          bgMusic.currentTime = 0;
+          bgMusic.volume = 0.7;
+          var p = bgMusic.play();
+          if (p && typeof p.catch === "function") p.catch(function () {});
+        } catch (err) {}
+      }
+
+      var btn = document.getElementById("heartBtn");
+      var ov = document.getElementById("heartOverlay");
+      if (btn) btn.classList.add("opening");
+      setTimeout(function () {
+        if (ov) ov.classList.add("hidden");
+      }, 320);
+    }
+  </script>
+
+  <div class="scene">
+    <div class="ambient-glow" id="ambientGlow"></div>
+
+    <svg id="bgLayer" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <g id="starsGroup"></g>
+      <g id="floatingGroup"></g>
+    </svg>
+
+    <svg id="bouquet" viewBox="0 0 700 720" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="paperBack" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f5e6df" />
+          <stop offset="100%" stop-color="#c3a49a" />
+        </linearGradient>
+        <linearGradient id="paperBackInner" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fff8f4" stop-opacity="0.7" />
+          <stop offset="100%" stop-color="#d8b9b0" stop-opacity="0.4" />
+        </linearGradient>
+        <linearGradient id="paperFrontL" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fff7f2" />
+          <stop offset="100%" stop-color="#dcc0b7" />
+        </linearGradient>
+        <linearGradient id="paperFrontR" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fbeee4" />
+          <stop offset="100%" stop-color="#c7a59b" />
+        </linearGradient>
+
+        <linearGradient id="ribbonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f7b2c6" />
+          <stop offset="55%" stop-color="#d87094" />
+          <stop offset="100%" stop-color="#a54a6c" />
+        </linearGradient>
+
+        <radialGradient id="peonyOuter" cx="50%" cy="35%" r="70%">
+          <stop offset="0%" stop-color="#ffedf3" />
+          <stop offset="60%" stop-color="#f7aac2" />
+          <stop offset="100%" stop-color="#d15f87" />
+        </radialGradient>
+        <radialGradient id="peonyInner" cx="50%" cy="40%" r="65%">
+          <stop offset="0%" stop-color="#fff6f9" />
+          <stop offset="55%" stop-color="#f28fb1" />
+          <stop offset="100%" stop-color="#bd4c73" />
+        </radialGradient>
+        <radialGradient id="peonyDeep" cx="50%" cy="38%" r="68%">
+          <stop offset="0%" stop-color="#ffd9e6" />
+          <stop offset="58%" stop-color="#e37299" />
+          <stop offset="100%" stop-color="#a63c62" />
+        </radialGradient>
+        <radialGradient id="roseCream" cx="50%" cy="35%" r="70%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="65%" stop-color="#ffeedb" />
+          <stop offset="100%" stop-color="#e5bfa0" />
+        </radialGradient>
+        <radialGradient id="roseCoral" cx="45%" cy="38%" r="68%">
+          <stop offset="0%" stop-color="#ffe2e0" />
+          <stop offset="58%" stop-color="#f2868c" />
+          <stop offset="100%" stop-color="#bd4558" />
+        </radialGradient>
+        <radialGradient id="sakuraGrad" cx="50%" cy="35%" r="70%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="68%" stop-color="#ffc8dd" />
+          <stop offset="100%" stop-color="#e486aa" />
+        </radialGradient>
+        <radialGradient id="blueGrad" cx="50%" cy="35%" r="70%">
+          <stop offset="0%" stop-color="#f2f9ff" />
+          <stop offset="65%" stop-color="#a6cbf5" />
+          <stop offset="100%" stop-color="#6996d1" />
+        </radialGradient>
+        <radialGradient id="lilacGrad" cx="50%" cy="35%" r="70%">
+          <stop offset="0%" stop-color="#f7eeff" />
+          <stop offset="65%" stop-color="#ccaef2" />
+          <stop offset="100%" stop-color="#9672c9" />
+        </radialGradient>
+
+        <linearGradient id="tulipPeach" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fff2e8" />
+          <stop offset="65%" stop-color="#f9b398" />
+          <stop offset="100%" stop-color="#dd7865" />
+        </linearGradient>
+        <linearGradient id="tulipPink" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fff0f6" />
+          <stop offset="65%" stop-color="#f5a2be" />
+          <stop offset="100%" stop-color="#d45e86" />
+        </linearGradient>
+        <linearGradient id="tulipCream" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="65%" stop-color="#ffe7cf" />
+          <stop offset="100%" stop-color="#e5bc96" />
+        </linearGradient>
+        <linearGradient id="tulipLilac" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#f8f0ff" />
+          <stop offset="65%" stop-color="#c9aaf0" />
+          <stop offset="100%" stop-color="#8c68bf" />
+        </linearGradient>
+        <linearGradient id="lavGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#f1e4ff" />
+          <stop offset="100%" stop-color="#9b78d4" />
+        </linearGradient>
+
+        <linearGradient id="sageGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#9cc9a4" />
+          <stop offset="100%" stop-color="#48785f" />
+        </linearGradient>
+        <linearGradient id="eucaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#8bb8a6" />
+          <stop offset="100%" stop-color="#3f695d" />
+        </linearGradient>
+        <linearGradient id="leafDark" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#75a382" />
+          <stop offset="100%" stop-color="#2e5442" />
+        </linearGradient>
+
+        <path id="peonyPetal" d="M 0 -22 C 13 -22, 18 -9, 11 7 C 6 17, 2 20, 0 20 C -2 20, -6 17, -11 7 C -18 -9, -13 -22, 0 -22 Z" />
+        <path id="daisyPetal" d="M 0 -26 C 5 -26, 6.5 -10, 4.5 2 C 3 10, 1.5 14, 0 14 C -1.5 14, -3 10, -4.5 2 C -6.5 -10, -5 -26, 0 -26 Z" />
+        <path id="sakuraP" d="M 0 -18 C 5 -18, 9 -12, 7.5 -4 C 6.2 2, 2.5 5, 0 3.5 C -2.5 5, -6.2 2, -7.5 -4 C -9 -12, -5 -18, 0 -18 Z" />
+      </defs>
+
+      <g class="bouquet-sway" id="bouquetSway">
+        <g id="wrapBack" opacity="0">
+          <path d="M 88 308 L 350 112 L 612 308 L 434 622 Q 350 658 266 622 Z" fill="url(#paperBack)" />
+          <path d="M 140 284 L 350 148 L 560 284 L 418 608 L 282 608 Z" fill="url(#paperBackInner)" />
+          <path d="M 62 346 L 195 270 L 320 580 L 258 602 Z" fill="#ecd8d0" opacity="0.86" />
+          <path d="M 638 346 L 505 270 L 380 580 L 442 602 Z" fill="#e6d0c7" opacity="0.86" />
+        </g>
+
+        <g id="stemsLayer"></g>
+        <g id="foliageLayer"></g>
+        <g id="outerBlooms"></g>
+        <g id="mainBlooms"></g>
+        <g id="fillerLayer"></g>
+
+        <g id="wrapFront" opacity="0">
+          <path d="M 98 378 Q 222 456 378 504 L 402 634 Q 350 660 296 634 Z" fill="url(#paperFrontL)" />
+          <path d="M 602 378 Q 478 456 322 504 L 298 634 Q 350 660 404 634 Z" fill="url(#paperFrontR)" opacity="0.96" />
+          <path d="M 122 394 Q 230 462 346 500" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.58" />
+          <path d="M 578 394 Q 470 462 354 500" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.46" />
+        </g>
+
+        <g transform="translate(350, 535)">
+          <g id="ribbonGroup" opacity="0" transform="scale(0.01)">
+            <g transform="translate(-350, -535)">
+              <path d="M 340 544 C 318 594, 282 628, 246 658 L 274 648 L 288 670 C 316 628, 338 590, 348 548 Z" fill="url(#ribbonGrad)" />
+              <path d="M 360 544 C 382 594, 418 628, 454 658 L 426 648 L 412 670 C 384 628, 362 590, 352 548 Z" fill="url(#ribbonGrad)" />
+              <path d="M 344 534 C 288 478, 236 504, 258 546 C 276 576, 322 560, 348 540 Z" fill="url(#ribbonGrad)" />
+              <path d="M 356 534 C 412 478, 464 504, 442 546 C 424 576, 378 560, 352 540 Z" fill="url(#ribbonGrad)" />
+              <rect x="328" y="516" width="44" height="36" rx="14" fill="#e688a8" />
+              <rect x="334" y="522" width="32" height="9" rx="4.5" fill="#ffd9e5" opacity="0.5" />
+            </g>
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <script>
+    (function () {
+      var NS = "http://www.w3.org/2000/svg";
+      function mk(tag, attrs) {
+        var el = document.createElementNS(NS, tag);
+        if (attrs) {
+          for (var k in attrs) el.setAttribute(k, attrs[k]);
+        }
+        return el;
+      }
+
+      // Easing helpers synced directly to lagu.mp3 (135s total)
+      function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+      function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+      function easeOutBack(t) {
+        var c1 = 1.25;
+        var c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+
+      var stemsLayer = document.getElementById("stemsLayer");
+      var foliageLayer = document.getElementById("foliageLayer");
+      var outerBlooms = document.getElementById("outerBlooms");
+      var mainBlooms = document.getElementById("mainBlooms");
+      var fillerLayer = document.getElementById("fillerLayer");
+      var wrapBack = document.getElementById("wrapBack");
+      var wrapFront = document.getElementById("wrapFront");
+      var ribbonGroup = document.getElementById("ribbonGroup");
+      var bouquetSway = document.getElementById("bouquetSway");
+      var ambientGlow = document.getElementById("ambientGlow");
+      var bgMusic = document.getElementById("bgMusic");
+
+      var timelineItems = [];
+      var stemItems = [];
+
+      function registerBloom(parent, x, y, rot, sc, tStart, tEnd, builder, isLeaf) {
+        var outer = mk("g", { transform: "translate(" + x + ", " + y + ") rotate(" + rot + ") scale(" + sc + ")" });
+        var inner = mk("g", { opacity: "0", transform: "scale(0.01)" });
+        builder(inner);
+        outer.appendChild(inner);
+        parent.appendChild(outer);
+        timelineItems.push({ el: inner, start: tStart, end: tEnd, isLeaf: !!isLeaf });
+      }
+
+      function peony(g, outerFill, innerFill, center) {
+        center = center || "#ffd98a";
+        for (var i = 0; i < 8; i++) {
+          g.appendChild(mk("use", { href: "#peonyPetal", fill: outerFill, transform: "rotate(" + (i * 45) + ") translate(0, -18) scale(1.25)" }));
+        }
+        for (var j = 0; j < 6; j++) {
+          g.appendChild(mk("use", { href: "#peonyPetal", fill: innerFill, transform: "rotate(" + (j * 60 + 20) + ") translate(0, -11) scale(0.9)" }));
+        }
+        g.appendChild(mk("circle", { cx: 0, cy: 0, r: 10.5, fill: center }));
+        g.appendChild(mk("circle", { cx: -3, cy: -2, r: 3.8, fill: "#fff8de", opacity: "0.86" }));
+      }
+
+      function rose(g, outerFill, innerFill, core) {
+        core = core || "#8f2d42";
+        for (var i = 0; i < 6; i++) {
+          g.appendChild(mk("use", { href: "#peonyPetal", fill: outerFill, transform: "rotate(" + (i * 60) + ") translate(0, -13) scale(1.08)" }));
+        }
+        for (var j = 0; j < 5; j++) {
+          g.appendChild(mk("use", { href: "#peonyPetal", fill: innerFill, transform: "rotate(" + (j * 72 + 24) + ") translate(0, -7) scale(0.7)" }));
+        }
+        g.appendChild(mk("circle", { cx: 0, cy: 0, r: 6.2, fill: core }));
+      }
+
+      function daisy(g, p1, p2) {
+        p1 = p1 || "#ffffff";
+        p2 = p2 || "#fff3e6";
+        for (var i = 0; i < 12; i++) {
+          g.appendChild(mk("use", { href: "#daisyPetal", fill: i % 2 === 0 ? p1 : p2, transform: "rotate(" + (i * 30) + ") translate(0, -11) scale(0.98)" }));
+        }
+        g.appendChild(mk("circle", { cx: 0, cy: 0, r: 11.5, fill: "#f2be5c" }));
+        g.appendChild(mk("circle", { cx: -2.5, cy: -2.5, r: 4.5, fill: "#ffe7a3", opacity: "0.82" }));
+      }
+
+      function tulip(g, fill, hi) {
+        hi = hi || "#fff1e8";
+        g.appendChild(mk("path", { d: "M -24 -18 C -28 -44, -8 -50, 0 -24 C 8 -50, 28 -44, 24 -18 C 20 8, 9 18, 0 18 C -9 18, -20 8, -24 -18 Z", fill: fill }));
+        g.appendChild(mk("path", { d: "M 0 -46 C -13 -32, -16 -4, 0 18 C 16 -4, 13 -32, 0 -46 Z", fill: hi, opacity: "0.58" }));
+      }
+
+      function fivePetal(g, fill, center) {
+        center = center || "#f2c46d";
+        for (var i = 0; i < 5; i++) {
+          g.appendChild(mk("use", { href: "#sakuraP", fill: fill, transform: "rotate(" + (i * 72) + ") translate(0, -10) scale(1.1)" }));
+        }
+        g.appendChild(mk("circle", { cx: 0, cy: 0, r: 6.2, fill: center }));
+        g.appendChild(mk("circle", { cx: 0, cy: 0, r: 2.6, fill: "#fffbe8" }));
+      }
+
+      function lavender(g) {
+        g.appendChild(mk("path", { d: "M 0 56 L 0 -56", stroke: "#5a8666", "stroke-width": "3", "stroke-linecap": "round" }));
+        for (var i = 0; i < 7; i++) {
+          var y = -48 + i * 12;
+          var sc = 0.72 + i * 0.08;
+          g.appendChild(mk("ellipse", { cx: -6, cy: y, rx: (5.8 * sc).toFixed(1), ry: (3.6 * sc).toFixed(1), fill: "url(#lavGrad)", transform: "rotate(-28 -6 " + y + ")" }));
+          g.appendChild(mk("ellipse", { cx: 6, cy: y, rx: (5.8 * sc).toFixed(1), ry: (3.6 * sc).toFixed(1), fill: "url(#lavGrad)", transform: "rotate(28 6 " + y + ")" }));
+        }
+        g.appendChild(mk("ellipse", { cx: 0, cy: -58, rx: "5", ry: "8", fill: "#ead8ff" }));
+      }
+
+      function hydrangeaCluster(g, fill) {
+        var pts = [[0, -16], [15, -6], [10, 13], [-10, 13], [-15, -6], [0, 0]];
+        pts.forEach(function (pt) {
+          var sg = mk("g", { transform: "translate(" + pt[0] + ", " + pt[1] + ") scale(0.55)" });
+          fivePetal(sg, fill, "#fff6d6");
+          g.appendChild(sg);
+        });
+      }
+
+      // 00:01 - 00:12 (Acoustic Guitar Intro): Stems gently draw upward
+      var stemTargets = [
+        [350, 150], [235, 165], [465, 165], [155, 225], [545, 225],
+        [108, 295], [592, 295], [190, 275], [510, 275], [295, 240],
+        [405, 240], [160, 355], [540, 355], [260, 355], [440, 355]
+      ];
+      stemTargets.forEach(function (pt, i) {
+        var tx = pt[0], ty = pt[1];
+        var cx = (350 + tx) / 2 + (tx < 350 ? -18 : 18);
+        var cy = (540 + ty) / 2 + 12;
+        var pathEl = mk("path", {
+          d: "M 350 545 Q " + cx + " " + cy + " " + tx + " " + ty,
+          fill: "none",
+          stroke: i % 2 === 0 ? "#528060" : "#446e52",
+          "stroke-width": i < 5 ? "5.2" : "4.2",
+          "stroke-linecap": "round"
+        });
+        stemsLayer.appendChild(pathEl);
+        var len = pathEl.getTotalLength ? pathEl.getTotalLength() : 520;
+        pathEl.style.strokeDasharray = len;
+        pathEl.style.strokeDashoffset = len;
+        stemItems.push({ el: pathEl, len: len, start: 1.5 + i * 0.4, end: 8.0 + i * 0.45 });
+      });
+
+      // 00:05 - 00:18 (End of Intro -> Verse 1 start): Foliage unfurls softly
+      var leafData = [
+        [108, 326, -68, 1.35, "url(#leafDark)"], [592, 326, 68, 1.35, "url(#leafDark)"],
+        [142, 252, -52, 1.22, "url(#eucaGrad)"], [558, 252, 52, 1.22, "url(#eucaGrad)"],
+        [204, 182, -32, 1.15, "url(#sageGrad)"], [496, 182, 32, 1.15, "url(#sageGrad)"],
+        [278, 134, -18, 1.05, "url(#eucaGrad)"], [422, 134, 18, 1.05, "url(#eucaGrad)"],
+        [136, 392, -74, 1.28, "url(#sageGrad)"], [564, 392, 74, 1.28, "url(#sageGrad)"],
+        [218, 412, -48, 1.12, "url(#leafDark)"], [482, 412, 48, 1.12, "url(#leafDark)"],
+        [292, 398, -24, 1.08, "url(#sageGrad)"], [408, 398, 24, 1.08, "url(#sageGrad)"],
+        [350, 128, 0, 1.12, "url(#sageGrad)"],
+        [82, 368, -78, 1.05, "url(#eucaGrad)"], [618, 368, 78, 1.05, "url(#eucaGrad)"]
+      ];
+      leafData.forEach(function (item, idx) {
+        var st = 5.0 + idx * 0.55;
+        registerBloom(foliageLayer, item[0], item[1], item[2], item[3], st, st + 5.5, function (inner) {
+          inner.appendChild(mk("path", { d: "M 0 0 C -18 -16, -20 -46, 0 -62 C 20 -46, 18 -16, 0 0 Z", fill: item[4] }));
+          inner.appendChild(mk("path", { d: "M 0 -4 L 0 -52", stroke: "#e9f7ee", "stroke-width": "1.2", opacity: "0.42", fill: "none" }));
+        }, true);
+      });
+
+      // 00:12 - 00:37 (Verse 1: "I've never known someone like you..."): Outer tall blooms
+      registerBloom(outerBlooms, 118, 250, -34, 1.18, 12.0, 18.5, lavender);
+      registerBloom(outerBlooms, 582, 252, 34, 1.18, 14.0, 20.5, lavender);
+      registerBloom(outerBlooms, 248, 134, -18, 1.0, 16.0, 22.5, lavender);
+      registerBloom(outerBlooms, 452, 134, 18, 1.0, 18.0, 24.5, lavender);
+
+      registerBloom(outerBlooms, 186, 174, -26, 1.24, 20.0, 27.0, function (g) { tulip(g, "url(#tulipPeach)"); });
+      registerBloom(outerBlooms, 514, 174, 26, 1.24, 22.5, 29.5, function (g) { tulip(g, "url(#tulipCream)", "#fffaf2"); });
+      registerBloom(outerBlooms, 298, 128, -10, 1.16, 25.0, 32.0, function (g) { tulip(g, "url(#tulipPink)", "#ffeef5"); });
+      registerBloom(outerBlooms, 402, 128, 10, 1.16, 27.5, 34.5, function (g) { tulip(g, "url(#tulipLilac)", "#f7eeff"); });
+      registerBloom(outerBlooms, 106, 336, -46, 1.12, 30.0, 37.0, function (g) { tulip(g, "url(#tulipPink)", "#ffeef5"); });
+      registerBloom(outerBlooms, 594, 336, 46, 1.12, 32.0, 39.0, function (g) { tulip(g, "url(#tulipPeach)"); });
+
+      // 00:35 - 00:52 (Dreamy humming swell): Big hero peonies & side roses
+      registerBloom(mainBlooms, 350, 198, 0, 1.55, 34.0, 44.0, function (g) { peony(g, "url(#peonyOuter)", "url(#peonyInner)"); });
+      registerBloom(mainBlooms, 242, 224, -12, 1.22, 38.0, 46.5, function (g) { peony(g, "url(#peonyDeep)", "url(#peonyOuter)"); });
+      registerBloom(mainBlooms, 458, 224, 12, 1.22, 40.0, 48.5, function (g) { peony(g, "url(#peonyDeep)", "url(#peonyOuter)"); });
+      registerBloom(mainBlooms, 158, 286, -18, 1.15, 42.5, 50.5, function (g) { rose(g, "url(#roseCoral)", "#ffb2b8"); });
+      registerBloom(mainBlooms, 542, 286, 18, 1.15, 44.5, 52.5, function (g) { rose(g, "url(#roseCoral)", "#ffb2b8"); });
+
+      // 00:50 - 01:15 (Verse 2: "Finding the right words..."): Mid & front lush ring
+      registerBloom(mainBlooms, 300, 290, 0, 1.26, 48.5, 56.5, function (g) { rose(g, "url(#roseCream)", "#fff7ed", "#e3a668"); });
+      registerBloom(mainBlooms, 404, 292, 10, 1.24, 50.5, 58.5, function (g) { peony(g, "url(#peonyOuter)", "url(#peonyInner)"); });
+      registerBloom(mainBlooms, 206, 338, -14, 1.18, 53.0, 61.0, function (g) { hydrangeaCluster(g, "url(#blueGrad)"); });
+      registerBloom(mainBlooms, 496, 338, 14, 1.18, 55.0, 63.0, function (g) { hydrangeaCluster(g, "url(#lilacGrad)"); });
+      registerBloom(mainBlooms, 142, 368, -22, 1.12, 57.5, 65.0, function (g) { daisy(g); });
+      registerBloom(mainBlooms, 558, 368, 22, 1.12, 59.0, 66.5, function (g) { daisy(g); });
+
+      registerBloom(mainBlooms, 260, 356, -8, 1.12, 61.0, 68.5, function (g) { daisy(g); });
+      registerBloom(mainBlooms, 440, 358, 8, 1.14, 62.5, 70.0, function (g) { rose(g, "url(#roseCoral)", "#ffc2c6"); });
+      registerBloom(mainBlooms, 350, 344, 0, 1.28, 64.0, 72.5, function (g) { peony(g, "url(#peonyDeep)", "url(#peonyOuter)"); });
+      registerBloom(mainBlooms, 198, 406, -18, 1.04, 66.5, 74.0, function (g) { fivePetal(g, "url(#sakuraGrad)"); });
+      registerBloom(mainBlooms, 502, 406, 18, 1.04, 68.0, 75.5, function (g) { fivePetal(g, "url(#sakuraGrad)"); });
+      registerBloom(mainBlooms, 290, 412, -10, 1.1, 69.5, 77.0, function (g) { rose(g, "url(#roseCream)", "#fff6eb", "#e3a668"); });
+      registerBloom(mainBlooms, 410, 412, 10, 1.1, 71.0, 78.5, function (g) { hydrangeaCluster(g, "url(#blueGrad)"); });
+      registerBloom(mainBlooms, 350, 422, 0, 1.12, 72.5, 80.5, function (g) { daisy(g); });
+
+      // 01:15 - 01:36 (Chorus: "I've been stuck by glue..."): Sakura accents & baby's breath
+      var sakuraSpots = [
+        [206, 254, 0.78], [494, 254, 0.78], [268, 178, 0.72], [432, 178, 0.72],
+        [152, 326, 0.74], [548, 326, 0.74], [348, 268, 0.8], [244, 418, 0.72],
+        [456, 418, 0.72], [350, 476, 0.68], [298, 462, 0.65], [402, 462, 0.65]
+      ];
+      sakuraSpots.forEach(function (pt, i) {
+        var st = 75.0 + i * 1.1;
+        registerBloom(mainBlooms, pt[0], pt[1], i * 28, pt[2], st, st + 5.5, function (g) { fivePetal(g, "url(#sakuraGrad)"); });
+      });
+
+      var bbPts = [
+        [168, 212], [532, 212], [228, 152], [472, 152], [350, 118], [116, 292],
+        [584, 292], [174, 344], [526, 344], [246, 286], [454, 286], [312, 224],
+        [388, 224], [282, 336], [418, 336], [224, 382], [476, 382], [318, 444],
+        [382, 444], [140, 398], [560, 398], [274, 210], [426, 210], [194, 304],
+        [506, 304], [348, 392], [268, 442], [432, 442]
+      ];
+      bbPts.forEach(function (pt, i) {
+        var st = 80.0 + i * 0.52;
+        registerBloom(fillerLayer, pt[0], pt[1], 0, 1, st, st + 4.5, function (inner) {
+          inner.appendChild(mk("circle", { cx: 0, cy: 0, r: (4 + (i % 2) * 1.4).toFixed(1), fill: "#fff9f5", opacity: "0.94" }));
+          inner.appendChild(mk("circle", { cx: 7, cy: -6, r: "2.8", fill: "#ffebf2", opacity: "0.88" }));
+          inner.appendChild(mk("circle", { cx: -6, cy: 6, r: "2.5", fill: "#f4ecff", opacity: "0.85" }));
+          inner.appendChild(mk("circle", { cx: -7, cy: -4, r: "2.2", fill: "#fffdf8", opacity: "0.9" }));
+        });
+      });
+
+      // Twinkling stars & drifting sparkles
+      var starsGroup = document.getElementById("starsGroup");
+      var floatingGroup = document.getElementById("floatingGroup");
+      var stars = [];
+      for (var i = 0; i < 54; i++) {
+        var el = mk("circle", {
+          cx: (Math.random() * 1200).toFixed(1),
+          cy: (Math.random() * 780).toFixed(1),
+          r: (0.8 + Math.random() * 1.9).toFixed(1),
+          fill: "#fff5f9",
+          opacity: "0.3"
+        });
+        starsGroup.appendChild(el);
+        stars.push({ el: el, phase: Math.random() * Math.PI * 2, spd: 0.7 + Math.random() * 1.4 });
+      }
+      var motes = [];
+      for (var j = 0; j < 32; j++) {
+        var mel = mk("circle", {
+          r: (1.6 + Math.random() * 2.8).toFixed(1),
+          fill: j % 2 === 0 ? "#ffdce8" : "#fff5da",
+          opacity: "0"
+        });
+        floatingGroup.appendChild(mel);
+        motes.push({
+          el: mel,
+          x: Math.random() * 1200,
+          y: Math.random() * 820,
+          vx: (Math.random() - 0.5) * 18,
+          vy: -14 - Math.random() * 22,
+          phase: Math.random() * Math.PI * 2,
+          spd: 0.8 + Math.random() * 1.3
+        });
+      }
+
+      var lastTime = 0;
+      function animate(now) {
+        if (!lastTime) lastTime = now;
+        var dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        // Read exact playback time from lagu.mp3, or fallback timer if audio not loaded
+        var t = 0;
+        if (window._bouquetOpened) {
+          if (bgMusic && !bgMusic.paused && bgMusic.currentTime > 0) {
+            t = bgMusic.currentTime;
+          } else {
+            t = ((now - window._bouquetStartMs) / 1000) % 135;
+          }
+        }
+
+        // Wrapping papers unfold gently during intro
+        var pBack = easeOutCubic(clamp01(t / 4.5));
+        wrapBack.setAttribute("opacity", pBack.toFixed(3));
+        wrapBack.setAttribute("transform", "translate(0, " + ((1 - pBack) * 28).toFixed(1) + ")");
+
+        var pFront = easeOutCubic(clamp01((t - 4.0) / 5.5));
+        wrapFront.setAttribute("opacity", pFront.toFixed(3));
+        wrapFront.setAttribute("transform", "translate(0, " + ((1 - pFront) * 24).toFixed(1) + ")");
+
+        // Satin ribbon bow ties softly around Verse 2 (58s - 66s)
+        var pRib = clamp01((t - 58.0) / 7.5);
+        if (pRib > 0) {
+          var sr = easeOutBack(pRib);
+          ribbonGroup.setAttribute("opacity", clamp01(pRib * 1.6).toFixed(3));
+          ribbonGroup.setAttribute("transform", "scale(" + sr.toFixed(3) + ")");
+        } else {
+          ribbonGroup.setAttribute("opacity", "0");
+          ribbonGroup.setAttribute("transform", "scale(0.01)");
+        }
+
+        // Stems draw gradually upward (1.5s - 15s)
+        for (var sIdx = 0; sIdx < stemItems.length; sIdx++) {
+          var st = stemItems[sIdx];
+          var sp = easeOutCubic(clamp01((t - st.start) / (st.end - st.start)));
+          st.el.style.strokeDashoffset = (st.len * (1 - sp)).toFixed(1);
+        }
+
+        // Every leaf & flower blooms slowly synced to Glue Song timeline
+        for (var bIdx = 0; bIdx < timelineItems.length; bIdx++) {
+          var item = timelineItems[bIdx];
+          var raw = clamp01((t - item.start) / (item.end - item.start));
+          if (raw <= 0) {
+            item.el.setAttribute("opacity", "0");
+            item.el.setAttribute("transform", "scale(0.01)");
+          } else {
+            var scVal = item.isLeaf ? easeOutCubic(raw) : easeOutBack(raw);
+            var rotVal = item.isLeaf ? 0 : (1 - easeOutCubic(raw)) * -22;
+            item.el.setAttribute("opacity", Math.min(1, raw * 1.5).toFixed(3));
+            item.el.setAttribute("transform", "scale(" + scVal.toFixed(3) + ") rotate(" + rotVal.toFixed(1) + ")");
+          }
+        }
+
+        // Ambient glow swells gently with the song (peaks at chorus ~75s - 125s)
+        var glowBase = easeOutCubic(clamp01((t - 8.0) / 72.0));
+        var glowPulse = Math.sin(t * 0.65) * 0.06;
+        ambientGlow.style.opacity = clamp01(glowBase + (window._bouquetOpened ? glowPulse : 0)).toFixed(3);
+        ambientGlow.style.transform = "scale(" + (0.65 + glowBase * 0.42).toFixed(3) + ")";
+
+        // Gentle breathing sway that grows softly as bouquet fills
+        if (t > 12) {
+          var swayAmt = Math.min(1.25, 0.35 + (t / 90) * 0.9);
+          var angle = Math.sin(t * 0.72) * swayAmt;
+          bouquetSway.setAttribute("transform", "rotate(" + angle.toFixed(2) + " 350 670)");
+        }
+
+        // Stars & drifting sparkles (brighter as chorus kicks in)
+        var sparkleBoost = 0.55 + clamp01((t - 40) / 55) * 0.45;
+        for (var k = 0; k < stars.length; k++) {
+          var s = stars[k];
+          s.phase += dt * s.spd;
+          s.el.setAttribute("opacity", (0.16 + 0.62 * Math.abs(Math.sin(s.phase))).toFixed(2));
+        }
+        for (var mIdx = 0; mIdx < motes.length; mIdx++) {
+          var m = motes[mIdx];
+          m.phase += dt * m.spd;
+          m.x += (m.vx + Math.sin(m.phase) * 9) * dt;
+          m.y += m.vy * dt;
+          if (m.y < -20) { m.y = 820; m.x = Math.random() * 1200; }
+          if (m.x < -20) m.x = 1220;
+          if (m.x > 1220) m.x = -20;
+          m.el.setAttribute("cx", m.x.toFixed(1));
+          m.el.setAttribute("cy", m.y.toFixed(1));
+          m.el.setAttribute("opacity", ((0.2 + 0.56 * Math.abs(Math.sin(m.phase))) * sparkleBoost).toFixed(2));
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
